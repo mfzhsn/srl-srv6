@@ -13,20 +13,24 @@ containerlab deploy -t topology.clab.yaml
 
 **Source Host**
 
-Generates packet with the following details:
+The below snippet generates 5 UDP packets over an SRv5 network using micro-SIDs (uSID) with the following details:
 
 1. Source Address: 2001:db8:cccc::2
 2. Destination Address: fc00:0:20:10:21:d001::
+3. Source UDP port: 5000
+4. Destination UDP port: 4791
+5. Inner IPv6: 2001:db8:cccc::2 to 2001:db8:cccc:1::2
+
 
 ```
-ping -6 -c1 2001:db8:cccc::1        # resolve leaf00's MAC
+ping -6 -c1 2001:db8:cccc::1             # this will resolve leaf00's MAC
 python3 - <<'EOF'
 from scapy.all import *
 import subprocess, re
 out = subprocess.check_output(["ip","-6","neigh","show","2001:db8:cccc::1","dev","eth1"], text=True)
 mac = re.search(r"lladdr (\S+)", out).group(1)
 p = (Ether(dst=mac)
-     / IPv6(src="2001:db8:cccc::2", dst="fc00:0:20:10:21:d001::", hlim=64)
+     / IPv6(src="2001:db8:cccc::2", dst="fc00:0:20:10:21:d001::", hlim=64)     
      / IPv6(src="2001:db8:cccc::2", dst="2001:db8:cccc:1::2")
      / UDP(sport=5000, dport=4791) / Raw(b"x"*64))
 sendp(p, iface="eth1", count=5)
@@ -96,7 +100,7 @@ Ethernet II, Src: 00:00:00:00:00:00, Dst: 1a:69:00:ff:00:02
         .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
     Type: IPv6 (0x86dd)
     [Stream index: 0]
-Internet Protocol Version 6, Src: 2001:db8:cccc::2, **Dst: fc00:0:20:10:21:d001::**
+Internet Protocol Version 6, Src: 2001:db8:cccc::2, Dst: fc00:0:20:10:21:d001::
     0110 .... = Version: 6
     .... 0000 0000 .... .... .... .... .... = Traffic Class: 0x00 (DSCP: CS0, ECN: Not-ECT)
         .... 0000 00.. .... .... .... .... .... = Differentiated Services Codepoint: Default (0)
