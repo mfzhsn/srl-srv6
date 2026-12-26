@@ -1,19 +1,19 @@
 
 # SRv6 on SRLinux
 
-This lab shows the simple exercise of shift and forward behavior of SRv6 on SRLinux. With SRv6 uSIDs, packets can be steered easily. when a node that sees iyts own uSID as active removes it from the IPv6 destination address and shifts the remaining uSID left. Rest it forwards the packet on a normal IPv6 route.
+This lab shows the simple exercise of shift and forward behavior of SRv6 on SRLinux. With SRv6 uSIDs, packets can be steered easily. when a node that sees its own uSID as active removes it from the IPv6 destination address and shifts the remaining uSID left. Rest it forwards the packet on a normal IPv6 route.
 
 Author: [Mohammad Zaman](www.linkedin.com/in/mohammad-f-zaman)
 
 ![](topology.png)
 
 ```
-containerlab deploy -t topology.clab.yaml
+containerlab deploy -t srl-srv6-topology.clab.yml
 ```
 
 **Source Host**
 
-The below snippet generates 5 UDP packets over an SRv5 network using micro-SIDs (uSID) with the following details:
+The below snippet generates 5 UDP packets over an SRv6 network using micro-SIDs (uSID) with the following details:
 
 1. Source Address: 2001:db8:cccc::2
 2. Destination Address: fc00:0:20:10:21:d001::
@@ -54,7 +54,33 @@ Capturing on 'monit'
 5	0.004876098	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
 ```
 
-uSID at Leaf00
+**uSID at Leaf00**
+
+Sample Configuration of SRv6 uSID at Leaf00
+
+```
+A:admin@p0-leaf00# info system srv6
+    micro-segment {
+        block-length 32
+        sid-length 16
+        block blk-p0 {
+            prefix {
+                ip-prefix fc00::/32
+            }
+        }
+    }
+    locator loc {
+        micro-segment {
+            block blk-p0
+            un {
+                srh-mode psp-usp-usd
+                value 32
+            }
+        }
+    }
+```
+
+The 32 is the uSID value configured at Leaf00.
 
 ```
 A:admin@p0-leaf00# show system srv6 micro-segment-locator local-sids
@@ -453,18 +479,22 @@ Check the all the uSID have been moved form the outer IPvR header `fc00:0:d001::
 Since we have captured this at the ingress before the linux kernal, you are able to see this.
 
 ```
-03:43:04.309379 1a:34:01:ff:00:02 > aa:c1:ab:f4:61:91, ethertype IPv6 (0x86dd), length 166: (hlim 61, next-header IPv6 (41) payload length: 112) 2001:db8:cccc::2 > **fc00:0:d001:::** (hlim 64, next-header UDP (17) payload length: 72) 2001:db8:cccc::2.5000 > 2001:db8:cccc:1::2.4791: [udp sum ok] UDP, length 64
-	0x0000:  aac1 abf4 6191 1a34 01ff 0002 86dd 6000  ....a..4......`.
-	0x0010:  0000 0070 293d 2001 0db8 cccc 0000 0000  ...p)=..........
-	0x0020:  0000 0000 0002 fc00 0000 d001 0000 0000  ................
-	0x0030:  0000 0000 0000 6000 0000 0048 1140 2001  ......`....H.@..
-	0x0040:  0db8 cccc 0000 0000 0000 0000 0002 2001  ................
-	0x0050:  0db8 cccc 0001 0000 0000 0000 0002 1388  ................
-	0x0060:  12b7 0048 d4ff 7878 7878 7878 7878 7878  ...H..xxxxxxxxxx
-	0x0070:  7878 7878 7878 7878 7878 7878 7878 7878  xxxxxxxxxxxxxxxx
-	0x0080:  7878 7878 7878 7878 7878 7878 7878 7878  xxxxxxxxxxxxxxxx
-	0x0090:  7878 7878 7878 7878 7878 7878 7878 7878  xxxxxxxxxxxxxxxx
-	0x00a0:  7878 7878 7878                           xxxxxx
+/tmp/srv6_mrc_build # tcpdump -i eth1 -nn -e -vv -XX 'ip6 proto 41'
+
+
+tcpdump: listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+19:35:18.494426 1a:c8:02:ff:00:02 > aa:c1:ab:af:86:f5, ethertype IPv6 (0x86dd), length 166: (hlim 61, next-header IPv6 (41) payload length: 112) 2001:db8:cccc::2 > fc00:0:d001::: (hlim 64, next-header UDP (17) payload length: 72) 2001:db8:cccc::2.5000 > 2001:db8:cccc:1::2.4791: [udp sum ok] UDP, length 64
+        0x0000:  aac1 abaf 86f5 1ac8 02ff 0002 86dd 6000  ..............`.
+        0x0010:  0000 0070 293d 2001 0db8 cccc 0000 0000  ...p)=..........
+        0x0020:  0000 0000 0002 fc00 0000 d001 0000 0000  ................
+        0x0030:  0000 0000 0000 6000 0000 0048 1140 2001  ......`....H.@..
+        0x0040:  0db8 cccc 0000 0000 0000 0000 0002 2001  ................
+        0x0050:  0db8 cccc 0001 0000 0000 0000 0002 1388  ................
+        0x0060:  12b7 0048 d4ff 7878 7878 7878 7878 7878  ...H..xxxxxxxxxx
+        0x0070:  7878 7878 7878 7878 7878 7878 7878 7878  xxxxxxxxxxxxxxxx
+        0x0080:  7878 7878 7878 7878 7878 7878 7878 7878  xxxxxxxxxxxxxxxx
+        0x0090:  7878 7878 7878 7878 7878 7878 7878 7878  xxxxxxxxxxxxxxxx
+        0x00a0:  7878 7878 7878                           xxxxxx
 ```
 
 The end host's linux kernal will decapsulate the `d001` as per out configuration using END.DT6 function
