@@ -26,6 +26,9 @@ The below snippet generates 5 UDP packets over an SRv6 network using micro-SIDs 
 
 Login to the source host and generate the packets using the snippet below. You will observe the shift in the outer IPv6 header at every hop. Observe the Destination IP Address field keep changing.
 
+*Note:* While generating packets, observe the outer IPv6 header shift at each hop so open multiple terminals for leafs, spine with `traffic-monitor` command-utility and dest-node with `tcpdump` to see the changes. Sample commands given below in respective sections.
+
+
 ```
 ping -6 -c1 2001:db8:cccc::1             # this will resolve leaf00's MAC
 python3 - <<'EOF'
@@ -44,19 +47,7 @@ EOF
 
 **Leaf00 (First Hop Leaf)**
 
-```
-A:admin@p0-leaf00# tools system traffic-monitor destination-address fc00:0::/32
-Capturing on 'monit'
-1	0.000000000	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
-2	0.000935351	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
-3	0.002870709	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
-4	0.003901856	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
-5	0.004876098	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
-```
-
-**uSID at Leaf00**
-
-Sample Configuration of SRv6 uSID at Leaf00
+**Config uSID at Leaf00**
 
 ```
 A:admin@p0-leaf00# info system srv6
@@ -98,16 +89,32 @@ No. of un sids: 1
 
 Check the Outer IPv6 uSID Header, These captures are taken at the ingress.
 
+```
+A:admin@p0-leaf00# tools system traffic-monitor destination-address fc00:0::/32
+Capturing on 'monit'
+1	0.000000000	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
+2	0.000935351	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
+3	0.002870709	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
+4	0.003901856	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
+5	0.004876098	ethernet-1/2.0	00:00:00:00:00:00	1a:69:00:ff:00:02	2001:db8:cccc::2	2001:db8:cccc:1::2	RRoCE	214	Unknown OpCode QP=0x787878
+```
+
+**Detailed view at SRLinux Leaf**
+
+Nokia SRLinux has built-in traffic monitoring tools.
 
 ```
+A:admin@p0-leaf00# tools system traffic-monitor verbose destination-address fc00:0::/32
+
+Capturing on 'monit'
 Frame 1: 214 bytes on wire (1712 bits), 214 bytes captured (1712 bits) on interface monit, id 0
     Section number: 1
     Interface id: 0 (monit)
         Interface name: monit
     Encapsulation type: Ethernet (1)
-    Arrival Time: Dec  2, 2026 03:43:04.308091772 UTC
-    UTC Arrival Time: Dec  2, 2026 03:43:04.308091772 UTC
-    Epoch Arrival Time: 1796182984.308091772
+    Arrival Time: Dec 26, 2026 19:43:31.147172058 UTC
+    UTC Arrival Time: Dec 26, 2026 19:43:31.147172058 UTC
+    Epoch Arrival Time: 1798314211.147172058
     [Time shift for this packet: 0.000000000 seconds]
     [Time delta from previous captured frame: 0.000000000 seconds]
     [Time delta from previous displayed frame: 0.000000000 seconds]
@@ -121,12 +128,12 @@ Frame 1: 214 bytes on wire (1712 bits), 214 bytes captured (1712 bits) on interf
 Srlinux Packet
     Ingress Port: ethernet-1/2.0
     Padding: 000000
-Ethernet II, Src: 00:00:00:00:00:00, Dst: 1a:69:00:ff:00:02
-    Destination: 1a:69:00:ff:00:02
+Ethernet II, Src: aa:c1:ab:e4:a4:d3, Dst: 1a:a7:01:ff:00:02
+    Destination: 1a:a7:01:ff:00:02
         .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
         .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
-    Source: 00:00:00:00:00:00
-        .... ..0. .... .... .... .... = LG bit: Globally unique address (factory default)
+    Source: aa:c1:ab:e4:a4:d3
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
         .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
     Type: IPv6 (0x86dd)
     [Stream index: 0]
@@ -147,7 +154,7 @@ Internet Protocol Version 6, Src: 2001:db8:cccc::2, Dst: fc00:0:20:10:21:d001::
             [Forwardable: False]
             [Globally Reachable: False]
             [Reserved-by-Protocol: False]
-    Destination Address: **fc00:0:20:10:21:d001::**
+    Destination Address: fc00:0:20:10:21:d001::
         [Address Space: Unique Local Unicast]
         [Special-Purpose Allocation: Unique-Local]
             [Source: True]
