@@ -1,7 +1,7 @@
 
 # SRv6 on SRLinux
 
-This lab shows the simple exercise of shift and forward behavior of SRv6 on SRLinux
+This lab shows the simple exercise of shift and forward behavior of SRv6 on SRLinux. With SRv6 uSIDs, packets can be steered easily. when a node that sees iyts own uSID as active removes it from the IPv6 destination address and shifts the remaining uSID left. Rest it forwards the packet on a normal IPv6 route.
 
 Author: [Mohammad Zaman](www.linkedin.com/in/mohammad-f-zaman)
 
@@ -21,6 +21,10 @@ The below snippet generates 5 UDP packets over an SRv5 network using micro-SIDs 
 4. Destination UDP port: 4791
 5. Inner IPv6: 2001:db8:cccc::2 to 2001:db8:cccc:1::2
 
+
+**Source Host**
+
+Login to the source host and generate the packets using the snippet below. You will observe the shift in the outer IPv6 header at every hop. Observe the Destination IP Address field keep changing.
 
 ```
 ping -6 -c1 2001:db8:cccc::1             # this will resolve leaf00's MAC
@@ -469,3 +473,8 @@ The end host's linux kernal will decapsulate the `d001` as per out configuration
 /tmp/Rx_host # ip -6 route show table all | grep -E 'seg6|d001'
 fc00:0:d001::/48  encap seg6local action End.DT6 table unspec dev eth1 metric 1024 pref medium
 ```
+
+More details:
+
+1. [Nokia Validated Designs](https://www.nokia.com/ip-networks/validated-designs/)
+2. [SRv6 uSID documentation on SRLinux](https://documentation.nokia.com/srlinux/26-10/books/segment-routing/segment_routing_with_ipv6_data_plane_srv6.html#_7220_ixr_with_srv6_at_ai_backend_0)
