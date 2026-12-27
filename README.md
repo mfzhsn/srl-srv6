@@ -7,6 +7,21 @@ Author: [Mohammad Zaman](www.linkedin.com/in/mohammad-f-zaman)
 
 ![](topology.png)
 
+**Follow uSID path**
+
+| Node                    | Action          | Outer IPv6 destination   |
+|-------------------------|-----------------|--------------------------|
+| source-host00           | Sends           | `fc00:0:20:10:21:d001::` |
+| p0-leaf00 (uSID `20`)   | Shift + forward | `fc00:0:10:21:d001::`    |
+| p0-spine00 (uSID `10`)  | Shift + forward | `fc00:0:21:d001::`       |
+| p0-leaf01 (uSID `21`)   | Shift + forward | `fc00:0:d001::`          |
+| dest-host01 (`d001`)    | Decapsulates    | Outer header removed     |
+
+
+**Getting Started**
+
+Deploy the lab using containerlab using the below command, associated node configs are already provided and will be loaded to nodes.
+
 ```
 containerlab deploy -t srl-srv6-topology.clab.yml
 ```
