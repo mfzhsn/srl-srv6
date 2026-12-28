@@ -21,7 +21,7 @@ topology:
       startup-config: config/p0-leaf01.cfg
     source-host00:
       kind: linux
-      image: alpine-srv6-scapy:1.0
+      image: ghcr.io/mfzhsn/network-multitool-sshd:0.0.5
       exec:
         - sysctl -w net.ipv6.conf.all.seg6_enabled=1
         - sysctl -w net.ipv6.conf.eth1.seg6_enabled=1
@@ -31,7 +31,7 @@ topology:
         - ip -6 route add fc00:0::/32 via 2001:db8:cccc::1 dev eth1
     dest-host01:
       kind: linux
-      image: alpine-srv6-scapy:1.0
+      image: ghcr.io/mfzhsn/network-multitool-sshd:0.0.5
       exec:
         - sysctl -w net.ipv6.conf.all.seg6_enabled=1
         - sysctl -w net.ipv6.conf.eth1.seg6_enabled=1
